@@ -1,0 +1,6 @@
+{
+  "name": "Mihrab",
+  "description": "Salah reminder, location prayer times, prayer-time app blocker with prayer mat verification, streak & digital garden tracker, zikr counter, and offline Quran study.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

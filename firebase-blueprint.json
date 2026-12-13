@@ -1,0 +1,134 @@
+{
+  "entities": {
+    "CircleMemberStats": {
+      "title": "CircleMemberStats",
+      "description": "Member prayer, good deeds, zikr, and Digital Garden statistics shared inside a Family or Community circle (no PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the member."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Member display name shown inside circles (1-40 chars)."
+        },
+        "salahStreak": {
+          "type": "integer",
+          "description": "Current consecutive Salah streak."
+        },
+        "bestStreak": {
+          "type": "integer",
+          "description": "Best recorded Salah streak."
+        },
+        "todaySalahCount": {
+          "type": "integer",
+          "description": "Number of Salah completed today (0-5)."
+        },
+        "totalPrayersLogged": {
+          "type": "integer",
+          "description": "Cumulative Salah logged."
+        },
+        "todayDeedsCount": {
+          "type": "integer",
+          "description": "Number of Good Deeds completed today."
+        },
+        "zikrTodayCount": {
+          "type": "integer",
+          "description": "Total Zikr repetitions recorded today."
+        },
+        "gardenPlantCount": {
+          "type": "integer",
+          "description": "Total trees and flowers in the Digital Garden."
+        },
+        "gardenTierLabel": {
+          "type": "string",
+          "description": "Current Digital Garden sanctuary tier label."
+        },
+        "syncedEpochDay": {
+          "type": "integer",
+          "description": "UTC/local epoch day when stats were last synced."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the member's latest stats sync (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "salahStreak",
+        "bestStreak",
+        "todaySalahCount",
+        "totalPrayersLogged",
+        "todayDeedsCount",
+        "zikrTodayCount",
+        "gardenPlantCount",
+        "gardenTierLabel",
+        "syncedEpochDay",
+        "updatedAt"
+      ]
+    },
+    "Circle": {
+      "title": "Circle",
+      "description": "A share-code-based Family or Community circle storing member UIDs and their shared worship/garden stats.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Unique shareable invite code matching the document ID (5-20 chars)."
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the Family or Community circle (2-40 chars)."
+        },
+        "circleType": {
+          "type": "string",
+          "enum": ["FAMILY", "COMMUNITY"],
+          "description": "Circle category: FAMILY or COMMUNITY."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the user who created the circle."
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Bounded list of member UIDs (1-50 members) used for query scoping and authorization."
+        },
+        "memberStats": {
+          "type": "object",
+          "description": "Map keyed by member UID to CircleMemberStats objects."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "circleType",
+        "ownerId",
+        "memberUids",
+        "memberStats",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/circles/{circleCode}": {
+      "schema": {
+        "$ref": "#/entities/Circle"
+      },
+      "description": "Shareable Family and Community circles keyed by invite code, storing bounded member lists and live worship statistics."
+    }
+  }
+}

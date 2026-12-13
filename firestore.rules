@@ -1,0 +1,137 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidMemberStats(stats, expectedUid) {
+      return stats is map &&
+        stats.keys().hasAll([
+          'uid', 'displayName', 'salahStreak', 'bestStreak',
+          'todaySalahCount', 'totalPrayersLogged', 'todayDeedsCount',
+          'zikrTodayCount', 'gardenPlantCount', 'gardenTierLabel',
+          'syncedEpochDay', 'updatedAt'
+        ]) &&
+        stats.keys().hasOnly([
+          'uid', 'displayName', 'salahStreak', 'bestStreak',
+          'todaySalahCount', 'totalPrayersLogged', 'todayDeedsCount',
+          'zikrTodayCount', 'gardenPlantCount', 'gardenTierLabel',
+          'syncedEpochDay', 'updatedAt'
+        ]) &&
+        stats.uid == expectedUid &&
+        stats.displayName is string && stats.displayName.size() >= 1 && stats.displayName.size() <= 40 &&
+        stats.salahStreak is int && stats.salahStreak >= 0 &&
+        stats.bestStreak is int && stats.bestStreak >= 0 &&
+        stats.todaySalahCount is int && stats.todaySalahCount >= 0 && stats.todaySalahCount <= 5 &&
+        stats.totalPrayersLogged is int && stats.totalPrayersLogged >= 0 &&
+        stats.todayDeedsCount is int && stats.todayDeedsCount >= 0 &&
+        stats.zikrTodayCount is int && stats.zikrTodayCount >= 0 &&
+        stats.gardenPlantCount is int && stats.gardenPlantCount >= 0 &&
+        stats.gardenTierLabel is string && stats.gardenTierLabel.size() >= 1 && stats.gardenTierLabel.size() <= 40 &&
+        stats.syncedEpochDay is int && stats.syncedEpochDay >= 0 &&
+        stats.updatedAt is timestamp && stats.updatedAt <= request.time;
+    }
+
+    function isValidCircle(data, circleCode) {
+      return data.code is string && data.code == circleCode && data.code.size() >= 5 && data.code.size() <= 20 &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 40 &&
+        data.circleType in ['FAMILY', 'COMMUNITY'] &&
+        data.ownerId is string && isValidId(data.ownerId) &&
+        data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 50 &&
+        data.memberUids[0] is string &&
+        data.memberStats is map && data.memberStats.size() <= 50 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /circles/{circleCode} {
+      allow get: if isSignedIn() && isValidId(circleCode) && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+
+      allow create: if isSignedIn() &&
+        isValidId(circleCode) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().keys().hasAll(['code', 'name', 'circleType', 'ownerId', 'memberUids', 'memberStats', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['code', 'name', 'circleType', 'ownerId', 'memberUids', 'memberStats', 'createdAt', 'updatedAt']) &&
+        incoming().memberUids.size() == 1 &&
+        incoming().memberUids[0] == request.auth.uid &&
+        incoming().memberStats.keys().hasAll([request.auth.uid]) &&
+        incoming().memberStats.keys().hasOnly([request.auth.uid]) &&
+        isValidCircle(incoming(), circleCode) &&
+        isValidMemberStats(incoming().memberStats[request.auth.uid], request.auth.uid);
+
+      allow update: if isSignedIn() &&
+        isValidId(circleCode) &&
+        isValidCircle(incoming(), circleCode) &&
+        incoming().code == existing().code &&
+        incoming().circleType == existing().circleType &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          // Action 1: Owner renames circle
+          (
+            request.auth.uid == existing().ownerId &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt'])
+          ) ||
+          // Action 2: Non-owner leaves circle (removes only self)
+          (
+            incoming().name == existing().name &&
+            request.auth.uid in existing().memberUids &&
+            request.auth.uid != existing().ownerId &&
+            !(request.auth.uid in incoming().memberUids) &&
+            existing().memberUids.hasAll(incoming().memberUids) &&
+            incoming().memberUids.size() == existing().memberUids.size() - 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'memberStats', 'updatedAt']) &&
+            incoming().memberStats.diff(existing().memberStats).affectedKeys().hasOnly([request.auth.uid]) &&
+            !(request.auth.uid in incoming().memberStats)
+          ) ||
+          // Action 3 & 4: Join circle OR Sync own memberStats (validates memberStats[uid] once)
+          (
+            incoming().name == existing().name &&
+            request.auth.uid in incoming().memberUids &&
+            request.auth.uid in incoming().memberStats &&
+            incoming().memberStats.diff(existing().memberStats).affectedKeys().hasOnly([request.auth.uid]) &&
+            isValidMemberStats(incoming().memberStats[request.auth.uid], request.auth.uid) &&
+            (
+              (
+                // Sync stats (existing member)
+                request.auth.uid in existing().memberUids &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['memberStats', 'updatedAt'])
+              ) ||
+              (
+                // Join circle (new member adding only self)
+                !(request.auth.uid in existing().memberUids) &&
+                incoming().memberUids.hasAll(existing().memberUids) &&
+                incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'memberStats', 'updatedAt'])
+              )
+            )
+          )
+        );
+
+      allow delete: if isSignedIn() &&
+        isValidId(circleCode) &&
+        request.auth.uid == existing().ownerId;
+    }
+  }
+}

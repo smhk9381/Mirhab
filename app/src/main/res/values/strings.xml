@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Mihrab</string>
+    <string name="nav_today">Today</string>
+    <string name="nav_quran">Quran</string>
+    <string name="nav_tracker">Tracker</string>
+    <string name="nav_blocker">Focus Lock</string>
+    <string name="nav_settings">Settings</string>
+    <string name="action_i_prayed">I Prayed</string>
+    <string name="action_verify_mat">Verify Prayer Mat</string>
+    <string name="special_use_fgs_desc">Monitors foreground apps only during an active user-configured prayer focus lock window.</string>
+    <string name="widget_prayer_times_label">Mihrab • All Prayer Times</string>
+    <string name="widget_prayer_times_desc">Resizable live Fajr–Isha prayer schedule with streak and 1-tap prayer logging.</string>
+    <string name="widget_zikr_counter_label">Mihrab • Zikr Counter</string>
+    <string name="widget_zikr_counter_desc">Interactive home screen Tasbih counter for your selected Zikr with +1, +10, and switcher.</string>
+    <string name="widget_garden_streak_label">Mihrab • Streak &amp; Garden</string>
+    <string name="widget_garden_streak_desc">Shows your Salah streak, Sanctuary Garden tier, trees, flowers, and daily prayer dots.</string>
+    <string name="widget_ayah_deeds_label">Mihrab • Daily Ayah &amp; Deeds</string>
+    <string name="widget_ayah_deeds_desc">Daily inspiring Quran verse and interactive Good Deeds checklist.</string>
+</resources>
